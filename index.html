@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vishal Bot – Premium Chat</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+<style>
+body { margin:0; font-family:'Poppins',sans-serif; background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%); color:#fff; display:flex; justify-content:center; align-items:center; height:100vh;}
+.chat-container {width:95%; max-width:420px; height:90vh; background:rgba(255,255,255,0.05); backdrop-filter:blur(12px); border-radius:20px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 20px 50px rgba(0,0,0,0.4);}
+header {background:linear-gradient(90deg,#3b82f6,#06b6d4); padding:1rem; display:flex; align-items:center; gap:1rem; box-shadow:0 2px 12px rgba(0,0,0,0.4);}
+header img {width:50px; height:50px; border-radius:50%; border:3px solid white;}
+header h1 {font-size:1.2rem; margin:0;}
+header p {margin:0; font-size:0.8rem; opacity:0.9;}
+#chat {flex:1; padding:1rem; overflow-y:auto; display:flex; flex-direction:column; gap:1rem;}
+.message-card {max-width:80%; padding:0.9rem 1rem; border-radius:16px; line-height:1.6; animation:fadeIn 0.3s ease-in; box-shadow:0 4px 12px rgba(0,0,0,0.3);}
+.user {align-self:flex-end; background:linear-gradient(135deg,#2563eb,#1d4ed8); color:white;}
+.bot {align-self:flex-start; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.1);}
+.bot p, .bot li {margin:6px 0;}
+.bot strong {font-weight:bold; display:block; margin-top:8px;}
+.bot em {font-style:italic;}
+.bot ul {padding-left:20px; margin:8px 0;}
+@keyframes fadeIn {from {opacity:0; transform:translateY(10px);} to {opacity:1; transform:translateY(0);}}
+.typing {display:flex; gap:5px;}
+.dot {width:6px; height:6px; background:white; border-radius:50%; animation:blink 1s infinite;}
+.dot:nth-child(2) {animation-delay:0.2s;}
+.dot:nth-child(3) {animation-delay:0.4s;}
+@keyframes blink {0%,80%,100% {transform:scale(0.8); opacity:0.4;} 40% {transform:scale(1); opacity:1;}}
+#shortcut-area {display:flex; flex-wrap:wrap; gap:8px; padding:0.5rem 1rem; justify-content:flex-start; background:rgba(30,41,59,0.7);}
+.shortcut-bubble {background:linear-gradient(135deg,#3b82f6,#06b6d4); padding:0.4rem 0.9rem; border-radius:20px; cursor:pointer; transition:0.3s; font-size:0.85rem; box-shadow:0 0 6px rgba(59,130,246,0.6);}
+.shortcut-bubble:hover {transform:scale(1.1); box-shadow:0 0 15px rgba(59,130,246,0.9);}
+#input-area {display:flex; padding:0.5rem 1rem; background:rgba(30,41,59,0.9); backdrop-filter:blur(8px); gap:0.5rem;}
+#input-area input {flex:1; padding:0.7rem; border-radius:10px; border:none; outline:none; font-size:1rem; background:rgba(255,255,255,0.1); color:white;}
+#input-area button {background:linear-gradient(90deg,#3b82f6,#06b6d4); border:none; padding:0 1.2rem; border-radius:10px; color:white; font-weight:bold; cursor:pointer; transition:0.2s;}
+#input-area button:hover {opacity:0.85;}
+footer {display:flex; flex-direction:column; align-items:center; gap:0.3rem; padding:0.5rem; font-size:0.9rem;}
+footer a {color:white; transition:0.3s; margin:0 5px;}
+footer a:hover {color:#3b82f6; transform:scale(1.2) rotate(-10deg); text-shadow:0 0 8px #3b82f6;}
+pre {background:#1e293b; padding:10px; border-radius:10px; overflow-x:auto;}
+</style>
+</head>
+<body>
+<div class="chat-container">
+<header>
+<img src="images/vishal.jpg" alt="Vishal Avatar">
+<div>
+<h1>Vishal – Your Tech Buddy</h1>
+<p>DSA | AI | Gadgets | Shayari | Politics</p>
+</div>
+</header>
+<div id="chat"></div>
+<div id="shortcut-area">
+<div class="shortcut-bubble" onclick="sendShortcut('Gen AI')">Gen AI</div>
+<div class="shortcut-bubble" onclick="sendShortcut('RAG')">RAG</div>
+<div class="shortcut-bubble" onclick="sendShortcut('Smartphone under 30000')">Smartphone</div>
+<div class="shortcut-bubble" onclick="sendShortcut('Cloud & DevOps')">Cloud</div>
+</div>
+<div id="input-area">
+<input type="text" id="userInput" placeholder="Type your question...">
+<button onclick="sendMessage()">Send</button>
+</div>
+<footer>
+<div>©️Craft and design with love ❤️</div>
+<div>
+<a href="https://www.linkedin.com/in/vishal-kumar-7b9bb1318/" target="_blank"><i class="fab fa-linkedin"></i></a>
+<a href="#" target="_blank"><i class="fab fa-github"></i></a>
+<a href="https://www.instagram.com/vishal-kumar-9122/" target="_blank"><i class="fab fa-instagram"></i></a>
+</div>
+</footer>
+</div>
+<script>
+const API_KEY = "create your own api key";
+const MODEL = "gemini-1.5-flash";
+const chatBox = document.getElementById("chat");
+const userInput = document.getElementById("userInput");
+let history = [];
+let isProcessing = false;
+
+const placeholders = [ "Gen AI","Prem ki Bate","RAG","Jio Business Strategy", "Smartphone under 30000","Cloud & DevOps","Machine Learning","Data Science", "Samsung Ecosystem","AI Trends","Latest Gadgets","Vishal's Shayari","Politics & Current Affairs"];
+let phIndex = 0;
+setInterval(()=>{if(!userInput.value){userInput.placeholder = placeholders[phIndex]; phIndex = (phIndex + 1) % placeholders.length;}},2000);
+
+// FORMAT BOT RESPONSE WITH SINGLE CODE BOX FOR ANY LANGUAGE
+function formatBotOutput(text) {
+    text = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+    text = text.replace(/\*(.*?)\*/g, '<em>$1</em>');
+    let lines = text.split('\n');
+    let formatted = '';
+    let inList = false;
+    let inCodeBlock = false;
+    for(let line of lines){
+        line = line.trim();
+        if(line.startsWith("```")){
+            if(!inCodeBlock){ inCodeBlock = true; formatted += '<pre><code>'; continue; }
+            else{ inCodeBlock = false; formatted += '</code></pre>'; continue; }
+        }
+        if(inCodeBlock){ formatted += line.replace(/</g,"&lt;").replace(/>/g,"&gt;") + '\n'; continue; }
+        if(line.startsWith('- ')){
+            if(!inList){ formatted += '<ul>'; inList = true; }
+            formatted += `<li>${line.substring(2)}</li>`;
+        } else {
+            if(inList){ formatted += '</ul>'; inList = false; }
+            if(line !== ''){
+                if(/^\d+\.\s/.test(line)){formatted += `<p style="margin:10px 0 5px 0; font-weight:bold;">${line}</p>`;}
+                else{formatted += `<p style="margin:5px 0 5px 10px 0;">${line}</p>`;}
+            }
+        }
+    }
+    if(inList) formatted += '</ul>';
+    return formatted;
+}
+
+function addMessage(text, sender, isTyping=false){
+    const msg = document.createElement("div");
+    msg.classList.add("message-card", sender);
+    if(isTyping){
+        msg.innerHTML = `<div class="typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>`;
+    } else {
+        msg.innerHTML = sender === "bot" ? formatBotOutput(text) : text;
+    }
+    chatBox.appendChild(msg);
+    chatBox.scrollTop = chatBox.scrollHeight;
+    return msg;
+}
+
+async function sendMessage(){
+    if(isProcessing) return;
+    const text = userInput.value.trim();
+    if(!text) return;
+    userInput.value = "";
+    addMessage(text,"user");
+    history.push({role:"user", parts:[{text}]});
+    isProcessing = true;
+    const typingMsg = addMessage("", "bot", true);
+    try{
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${API_KEY}`,{
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body: JSON.stringify({contents: history, systemInstruction:{role:"system", parts:[{text:SYSTEM_INSTRUCTION()}]}} )
+        });
+        const data = await res.json();
+        const botReply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "Error: No reply";
+        typingMsg.remove();
+        addMessage(botReply,"bot");
+        history.push({role:"model", parts:[{text:botReply}]});
+    }catch(e){
+        console.error(e);
+        typingMsg.remove();
+        addMessage("⚠️ Error fetching response.","bot");
+    }
+    isProcessing = false;
+}
+
+function sendShortcut(text){ userInput.value = text; sendMessage(); }
+
+function SYSTEM_INSTRUCTION(){
+    return `You are Vishal, a multi-talented expert who speaks in Hinglish with a friendly, witty, and sometimes sarcastic style.you should always talk in hinglish mode,example-if some one says hello you should reply namaste kaise ho aap.. How i help you today. If someone ask some question answer them in easy way so 10 years old child also understand that with realtime example and please reply short answer not so big.
+Answer any code questions inside a single code block (<pre><code>...</code></pre>) regardless of language. Format text with bullets, headings, bold, italics, and lists properly. Keep tone friendly and witty.`;
+}
+
+userInput.addEventListener("keydown", function(e){if(e.key==="Enter") sendMessage();});
+</script>
+</body>
+</html>
